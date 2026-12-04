@@ -3,7 +3,7 @@ SymbolType BLOCK
 RECTANGLE Normal -208 -80 208 80
 TEXT 0 -24 Center 2 SAR
 TEXT 0 16 Center 1 successive approx. register
-WINDOW 0 -208 -88 Left 2
+WINDOW 0 -216 -72 Right 2
 PIN -208 0 LEFT 8
 PINATTR PinName cmp
 PINATTR SpiceOrder 1

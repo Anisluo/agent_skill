@@ -185,14 +185,23 @@ class Sheet:
                 out.append(f"off-grid point {v} (grid {GRID})")
         return sorted(set(out))
 
-    def save(self, lint=True):
+    def save(self, lint=True, text=True, png=False):
+        """write the .asc; then report wiring problems (lint), text collisions (text, see
+        ltrender.check_text) and, with png=True, render <sheet>.png to look at"""
         self.path.write_text("\n".join(self.L) + "\n", encoding="latin-1", newline="\n")
+        probs = []
         if lint:
-            probs = self.lint()
-            for m in probs:
-                print(f"[lint {self.path.name}] {m}")
-            return probs
-        return []
+            probs += [f"[lint {self.path.name}] {m}" for m in self.lint()]
+        if text or png:
+            import ltrender
+            tp, boxes = ltrender.check_text(self.path)
+            if text:
+                probs += [f"[text {self.path.name}] {m}" for m in tp]
+            if png:
+                ltrender.render(self.path, boxes=boxes)
+        for m in probs:
+            print(m)
+        return probs
 
 
 # ------------------------------------------------------------------ block symbols
@@ -216,7 +225,12 @@ def block_symbol(path, title, sub="", left=(), right=(), top=(), bottom=(), w=No
          f"TEXT 0 {ty} Center 2 {title}"]
     if sub:
         L.append(f"TEXT 0 {ty + 40} Center 1 {sub}")
-    L.append(f"WINDOW 0 {-w} {-h - 8} Left 2")
+    if not top:                                    # instance name where no pin wires run
+        L.append(f"WINDOW 0 {-w} {-h - 16} Left 2")
+    elif not bottom:
+        L.append(f"WINDOW 0 {-w} {h + 16} Left 2")
+    else:
+        L.append(f"WINDOW 0 {-w - 8} {-h + 8} Right 2")
     pins, k = {}, 0
     for names, side, f in [(left, "LEFT", lambda o: (-w, o)), (right, "RIGHT", lambda o: (w, o)),
                            (top, "TOP", lambda o: (o, -h)), (bottom, "BOTTOM", lambda o: (o, h))]:

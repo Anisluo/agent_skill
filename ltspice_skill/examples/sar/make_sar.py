@@ -23,15 +23,16 @@ BITS = ["b3", "b2", "b1", "b0"]
 block_symbol("blk_sh.asy", "S/H", "sample & hold", left=["in"], right=["vsh"], top=["smp"], ty=-8)
 s = Sheet("blk_sh.asc", 800, 400)
 sw = s.sym("sw", (192, 96), "S1", "SWSH", rot="R270")           # A left, B right, control below
-ch = s.sym("cap", (352, 96), "Chold", "10p")
+ch = s.sym("cap", (352, 128), "Chold", "10p")                  # hangs below the hold node on a stub
 eb = s.sym("e", (592, 80), "Ebuf", "1")
 s.port((64, 96), "in"); s.wire((64, 96), sw["A"])
-s.wire(sw["B"], ch["A"], (512, 96), (512, 112), eb["P"]); s.label((512, 96), "hold")
+s.wire(sw["B"], (368, 96), (448, 96), (512, 96), (512, 112), eb["P"]); s.label((448, 96), "hold")
+s.wire((368, 96), ch["A"])
 s.gnd(ch["B"]); s.gnd(eb["N"]); s.gnd(eb["-"]); s.gnd(sw["NC-"])
 s.port((272, 240), "smp"); s.wire((272, 240), sw["NC+"])
 s.wire(eb["+"], (592, 48), (720, 48)); s.port((720, 48), "vsh", "Out")
 s.text((64, -64), "S/H: S1 closed while smp = 1 (track), open when smp falls (hold on Chold); Ebuf = unity buffer")
-s.directive((64, 320), ".model SWSH SW(Ron=100 Roff=1T Vt=0.5 Vh=0)")
+s.directive((64, 352), ".model SWSH SW(Ron=100 Roff=1T Vt=0.5 Vh=0)")
 s.save()
 
 # ======================= comparator
@@ -77,7 +78,7 @@ for c, (x, f) in enumerate(zip(xs, seq)):
 s.port((96, 256), "clk"); s.wire((96, 256), *clk_taps)
 inv = s.sym(INV, (128, 400), "U1", spice="vhigh=1 vlow=0 td=0.5n")
 s.wire((96, 256), (96, 464), inv["in"]); s.gnd(inv["com"])
-s.label(inv["_Q"], "clkb")
+s.label((288, 464), "clkb")                                    # away from the inverter
 clkb_taps, cmp_taps, smp_taps = [], [], []
 for c in range(4):
     x = xs[c]
@@ -96,8 +97,8 @@ for c in range(4):
     s.wire(t, (x + 416, 304), o["a"]); s.wire(k["Q"], o["b"])
     s.wire(o["c"], o["d"], o["e"], o["com"], (x + 432, 640)); s.gnd((x + 432, 640))
     s.wire(o["Q"], (x + 512, 576), (x + 512, 864)); s.port((x + 512, 864), BITS[c], "Out")   # clear of O._Q
-s.wire(inv["_Q"], *clkb_taps)
-s.port((64, 736), "cmp"); s.wire((64, 736), *cmp_taps)
+s.wire(inv["_Q"], (288, 464), *clkb_taps)
+s.port((128, 736), "cmp"); s.wire((128, 736), *cmp_taps)                # port box clear of the smp line
 s.wire((32, 112), (32, 784), *smp_taps)
 q4 = seq[4]["Q"]; s.wire(q4, (q4[0] + 64, q4[1])); s.port((q4[0] + 64, q4[1]), "eoc", "Out")
 s.text((32, -96), "SAR logic: S0..S3 = one-hot sequencer (T3..T0, one clk each after smp), S4 = eoc")
@@ -106,19 +107,19 @@ s.save()
 
 # ======================= top
 s = Sheet("sar_top.asc", 1900, 1100)
-vclk = s.sym("voltage", (-32, -80), "Vclk", "PULSE(0 1 0 1n 1n {Tc/2-1n} {Tc})")
-vsmp = s.sym("voltage", (-32, 144), "Vsmp", "PULSE(0 1 {0.1*Tc} 1n 1n {Tc-1n} {6*Tc})")
-vin = s.sym("voltage", (-32, 304), "Vin", "PWL(0 0.02 {120*Tc} 0.98)")
+vclk = s.sym("voltage", (-32, -48), "Vclk", "PULSE(0 1 0 1n 1n {Tc/2-1n} {Tc})")
+vsmp = s.sym("voltage", (-32, 176), "Vsmp", "PULSE(0 1 {0.1*Tc} 1n 1n {Tc-1n} {6*Tc})")
+vin = s.sym("voltage", (-32, 336), "Vin", "PWL(0 0.02 {120*Tc} 0.98)")
 sh = s.sym("blk_sh", (736, 320), "XSH")
 cmp = s.sym("blk_cmp", (1072, 368), "XCMP")
 sar = s.sym("blk_sar", (1520, 368), "XSAR")
 dac = s.sym("blk_dac", (1520, 688), "XDAC")
 for v in (vclk, vsmp, vin):
     s.gnd(v["-"])
-s.wire(vin["+"], (256, 320), sh["in"]); s.label((256, 320), "vin")
-s.wire(vsmp["+"], (256, 160), (736, 160), (sar["smp"][0], 160), sar["smp"]); s.label((256, 160), "smp")
+s.wire(vin["+"], (-32, 320), (256, 320), sh["in"]); s.label((256, 320), "vin")
+s.wire(vsmp["+"], (-32, 160), (256, 160), (736, 160), (sar["smp"][0], 160), sar["smp"]); s.label((256, 160), "smp")
 s.wire((736, 160), sh["smp"])
-s.wire(vclk["+"], (256, -64), (sar["clk"][0], -64), sar["clk"]); s.label((256, -64), "clk")
+s.wire(vclk["+"], (-32, -64), (256, -64), (sar["clk"][0], -64), sar["clk"]); s.label((256, -64), "clk")
 s.wire(sh["vsh"], (912, 320), cmp["inp"]); s.label((912, 320), "vsh")
 s.wire(cmp["cmp"], (1248, 368), sar["cmp"]); s.label((1248, 368), "cmp")
 for b in BITS:

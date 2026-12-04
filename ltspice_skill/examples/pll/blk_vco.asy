@@ -3,7 +3,7 @@ SymbolType BLOCK
 RECTANGLE Normal -112 -80 112 80
 TEXT 0 -40 Center 2 VCO
 TEXT 0 0 Center 1 f0 + Kv*vc
-WINDOW 0 -112 -88 Left 2
+WINDOW 0 -112 -96 Left 2
 PIN -112 0 LEFT 8
 PINATTR PinName vc
 PINATTR SpiceOrder 1

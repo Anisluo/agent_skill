@@ -3,7 +3,7 @@ SymbolType BLOCK
 RECTANGLE Normal -112 -80 112 80
 TEXT 0 -16 Center 2 PFD
 TEXT 0 24 Center 1 phase-freq detector
-WINDOW 0 -112 -88 Left 2
+WINDOW 0 -112 -96 Left 2
 PIN -112 -48 LEFT 8
 PINATTR PinName ref
 PINATTR SpiceOrder 1

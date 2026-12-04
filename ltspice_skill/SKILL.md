@@ -1,6 +1,6 @@
 ---
 name: ltspice-skill
-description: Build LTspice schematics (.asc) that a person can read - modular, hierarchical, wired - by generating them from Python, then verify them by netlisting and simulating. Use this whenever the user wants a circuit drawn, simulated or demonstrated in LTspice (PLL, ADC, filter, oscillator, power stage, sensor front end, TDC, any block diagram turned into a circuit), asks to "open it in LTspice", "draw the topology", "make the schematic modular/clean", or wants an existing .cir/.net netlist turned into a schematic - even if they only say "simulate X in LTspice".
+description: Build LTspice schematics (.asc) that a person can read - modular, hierarchical, wired - by generating them from Python, verify them by netlisting and simulating, and check/render them to PNG without opening LTspice. Use this whenever the user wants a circuit drawn, simulated or demonstrated in LTspice (PLL, ADC, filter, oscillator, power stage, sensor front end, TDC, any block diagram turned into a circuit), asks to "open it in LTspice", "draw the topology", "make the schematic modular/clean", or wants an existing .cir/.net netlist turned into a schematic - even if they only say "simulate X in LTspice".
 ---
 
 # Modular LTspice schematics
@@ -29,15 +29,25 @@ writing a new generator - copying its structure is the fastest route.
    then a `Sheet("blk_x.asc")` whose ports are `s.port(pt, name, "In"/"Out"/"BiDir")` with
    exactly the pin names of the symbol. Then the top `Sheet`, placing blocks with
    `s.sym("blk_x", (x, y), "XNAME")` and wiring their pins.
-3. **Run it.** Fix every lint line - each one has been a real bug at least once (open pin, dangling end, pin inside a wire, off-grid). Then
-   `netlist(asc)` and `simulate(net)`; check the result numerically against what the circuit
-   should do (lock voltage, gain, frequency, every ADC code...) - write that check into the
-   generator's `__main__` so a layout edit is re-verified by the same command. Keep the generator: layout changes are a
-   coordinate edit and a re-run, never hand-editing the .asc.
-4. **Look at it.** The linter checks wires, not text. Open the top .asc in LTspice
-   (`Start-Process <LTspice.exe> '"<path>.asc"'`), screenshot it, and also open each block
-   sheet; fix any overlapping labels/values, then re-run. Tell the user how to go inside a
-   block (double-click, or right-click > Open its schematic) and which nets to probe.
+3. **Run it.** `Sheet.save()` prints two kinds of problem; fix every line, each kind has
+   been a real bug or a real eyesore at least once:
+   - `[lint]` wiring: open pin, dangling end, pin/label/wire end inside a wire (LTspice
+     connects it silently), off-grid point.
+   - `[text]` (`ltrender.check_text`): text that overlaps other text, is crossed by a wire, or
+     sits on a symbol body - names, values, pin names, net labels, ports, comments.
+   Then `netlist(asc)` and `simulate(net)`; check the result numerically against what the
+   circuit should do (lock voltage, gain, frequency, every ADC code...) - write that check into
+   the generator's `__main__` so a layout edit is re-verified by the same command. Keep the
+   generator: layout changes are a coordinate edit and a re-run, never hand-editing the .asc.
+4. **Look at it - without LTspice.** `python scripts/ltrender.py <sheet>.asc ...` (or
+   `save(png=True)`) renders each sheet to `<sheet>.png` from the .asy graphics, with any text
+   problem boxed in red; read the PNGs to judge the layout as a whole (flow, spacing,
+   crowding), which no check measures. No GUI, no screenshots, no computer use needed. Finally
+   open the top sheet for the user (`Start-Process <LTspice.exe> '"<path>.asc"'`) and tell them
+   how to go inside a block (double-click, or right-click > Open its schematic) and which nets
+   to probe. The text boxes are estimates (calibrated to within ~10% of LTspice's font); if the
+   user reports an overlap the check missed, widen `CW`/`EM` in `ltrender.py` rather than
+   patching one sheet.
 
 ## Layout conventions (why they help)
 
@@ -57,9 +67,18 @@ writing a new generator - copying its structure is the fastest route.
 - **Comments as `s.text()`**: one line per sheet saying what the block does and the key
   equation; a top-level line describing the loop. `s.directive()` for `.param`/`.tran`, on
   the top sheet only - `.param` there is global, the subcircuits see it.
+- **Rails above, stubs down.** LTspice's default name/value windows of vertical parts
+  (`voltage`, `current`, `cap`, `res`, `g`, `e`) sit level with the top pin, so a wire that
+  leaves or passes that pin sideways runs straight through the name. Run a horizontal rail
+  above the parts and drop a short stub to each top pin; for sources, leave the + pin upward
+  first, then turn. (The text check reports every case as "crossed by wire".)
 - Big long values (PULSE strings, B expressions) get a `windows={3: (dx, dy, "Left", 2)}`
-  placement where they do not cross wires; with R180 the window offsets are rotated too
-  (use negative dx to put text to the right).
+  placement where they do not cross wires; with R180 the anchor is rotated but the text stays
+  upright and left-justified (use negative dx to put it to the right of the symbol).
+- Net labels sit on the free side of their point: above a wire that runs through, beyond the
+  end of a wire that stops there. Give a label its own wire corner a grid step away from a
+  symbol pin, or it lands on the symbol. Port boxes extend away from their wire - keep the
+  space behind a port clear of other wires.
 
 ## Gotchas learned the hard way
 
@@ -92,8 +111,12 @@ writing a new generator - copying its structure is the fastest route.
 ## Files
 
 - `scripts/ltsch.py` - `Sheet` (`sym`, `wire`, `label`, `port`, `gnd`, `text`, `directive`,
-  `frame`, `lint`, `save`), `block_symbol`, `netlist`, `simulate`, `sim_failed`, `asy_pins`.
-  The LTspice exe is found from `LTSPICE_EXE` or the usual install folders.
+  `frame`, `lint`, `save(lint, text, png)`), `block_symbol`, `netlist`, `simulate`,
+  `sim_failed`, `asy_pins`. The LTspice exe is found from `LTSPICE_EXE` or the usual install
+  folders.
+- `scripts/ltrender.py` - `check_text(asc)` -> (problems, boxes) and `render(asc)` -> PNG;
+  works on any .asc (also hand-drawn ones), needs matplotlib. CLI:
+  `python ltrender.py a.asc b.asc` writes a.png, b.png and prints the text problems.
 - `scripts/rawread.py` - `read_raw(path)` -> `{lowercase name: numpy array}` for binary .raw.
 - `examples/pll/make_pll.py` - the reference generator; `python make_pll.py` rebuilds the 6
   sheets, lints, simulates and prints the lock voltage (should be ~1.000 V).

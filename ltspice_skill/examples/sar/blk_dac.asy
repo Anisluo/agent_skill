@@ -3,7 +3,7 @@ SymbolType BLOCK
 RECTANGLE Normal -208 -80 208 80
 TEXT 0 -8 Center 2 DAC
 TEXT 0 32 Center 1 4-bit R-2R
-WINDOW 0 -208 -88 Left 2
+WINDOW 0 -208 96 Left 2
 PIN -208 0 LEFT 8
 PINATTR PinName vdac
 PINATTR SpiceOrder 1
