@@ -15,8 +15,9 @@ All drawing goes through `scripts/ltsch.py`: it reads pin positions from the `.a
 files (sheet folder first, then the LTspice library), so you connect pins **by name**
 (`cp["vc"]`) instead of computing coordinates, it handles all 8 rotations/mirrors (verified
 against LTspice netlists), and `Sheet.save()` lints connectivity. `examples/pll/make_pll.py`
-is a complete worked example (charge-pump PLL, 5 blocks, Johnson-counter divider); read it
-before writing a new generator - copying its structure is the fastest route.
+is a complete worked example (charge-pump PLL, 5 blocks, Johnson-counter divider), and
+`examples/sar/make_sar.py` a digital-heavy one (4-bit SAR ADC); read the closer one before
+writing a new generator - copying its structure is the fastest route.
 
 ## Workflow
 
@@ -28,9 +29,10 @@ before writing a new generator - copying its structure is the fastest route.
    then a `Sheet("blk_x.asc")` whose ports are `s.port(pt, name, "In"/"Out"/"BiDir")` with
    exactly the pin names of the symbol. Then the top `Sheet`, placing blocks with
    `s.sym("blk_x", (x, y), "XNAME")` and wiring their pins.
-3. **Run it.** Fix every lint line (open pin, dangling end, pin inside a wire, off-grid). Then
+3. **Run it.** Fix every lint line - each one has been a real bug at least once (open pin, dangling end, pin inside a wire, off-grid). Then
    `netlist(asc)` and `simulate(net)`; check the result numerically against what the circuit
-   should do (lock voltage, gain, frequency...). Keep the generator: layout changes are a
+   should do (lock voltage, gain, frequency, every ADC code...) - write that check into the
+   generator's `__main__` so a layout edit is re-verified by the same command. Keep the generator: layout changes are a
    coordinate edit and a re-run, never hand-editing the .asc.
 4. **Look at it.** The linter checks wires, not text. Open the top .asc in LTspice
    (`Start-Process <LTspice.exe> '"<path>.asc"'`), screenshot it, and also open each block
@@ -69,6 +71,15 @@ before writing a new generator - copying its structure is the fastest route.
   unused inputs and PRE/CLR to ground; set `vhigh=1 vlow=0`. **Give flip-flops in a counter
   or ring a delay (`td=1n`)** - with zero delay a Johnson counter fails with "Time step too
   small ... trouble with instance".
+- **Gate symbols put /Q 32 below Q on the same x** (`and`, `or`, ... Q at (32,48), /Q at
+  (32,80)), and `dflop` has /Q at (96,96) next to Q at (80,48). A wire leaving Q straight
+  down runs through /Q and shorts them - the SAR example first produced only 0000/1111 codes
+  this way, and the linter's "pin ... lies inside wire" line was the clue. Leave a gate's Q
+  horizontally first (one grid step is enough), then turn.
+- Other pin layouts worth knowing: `sw` has NC+ at the *bottom* (-48,80) and NC- at the top
+  (-48,32), the opposite of `g`/`e` (P/NC+ at the top); `Digital\inv` has only `in` and
+  `_Q`; `sw` rotated R270 is a horizontal series switch with its control pins below. When in
+  doubt, `asy_pins("sym")` prints them.
 - Backslashes in symbol paths (`Digital\dflop`): build them with `ltsch.BS`, and write the
   generator with the Write tool, not a bash heredoc (heredocs ate `\a` and `\d` here).
 - Files are latin-1 with `\n`. Run LTspice from PowerShell or Python `subprocess` with the
@@ -86,3 +97,6 @@ before writing a new generator - copying its structure is the fastest route.
 - `scripts/rawread.py` - `read_raw(path)` -> `{lowercase name: numpy array}` for binary .raw.
 - `examples/pll/make_pll.py` - the reference generator; `python make_pll.py` rebuilds the 6
   sheets, lints, simulates and prints the lock voltage (should be ~1.000 V).
+- `examples/sar/make_sar.py` - 4-bit SAR ADC (S/H, comparator, SAR logic with one-hot
+  sequencer + gated-clock decision flops, R-2R DAC); checks all 20 conversions of a ramp
+  against floor(16*vsh). Shows dense digital wiring: buses with taps, ports at sheet edges.

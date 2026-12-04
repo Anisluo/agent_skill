@@ -1,0 +1,30 @@
+Version 4
+SymbolType BLOCK
+RECTANGLE Normal -208 -80 208 80
+TEXT 0 -24 Center 2 SAR
+TEXT 0 16 Center 1 successive approx. register
+WINDOW 0 -208 -88 Left 2
+PIN -208 0 LEFT 8
+PINATTR PinName cmp
+PINATTR SpiceOrder 1
+PIN 208 0 RIGHT 8
+PINATTR PinName eoc
+PINATTR SpiceOrder 2
+PIN -48 -80 TOP 8
+PINATTR PinName clk
+PINATTR SpiceOrder 3
+PIN 48 -80 TOP 8
+PINATTR PinName smp
+PINATTR SpiceOrder 4
+PIN -144 80 BOTTOM 8
+PINATTR PinName b3
+PINATTR SpiceOrder 5
+PIN -48 80 BOTTOM 8
+PINATTR PinName b2
+PINATTR SpiceOrder 6
+PIN 48 80 BOTTOM 8
+PINATTR PinName b1
+PINATTR SpiceOrder 7
+PIN 144 80 BOTTOM 8
+PINATTR PinName b0
+PINATTR SpiceOrder 8
