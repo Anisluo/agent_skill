@@ -1,0 +1,18 @@
+Version 4
+SymbolType BLOCK
+RECTANGLE Normal -112 -80 112 80
+TEXT 0 -16 Center 2 PFD
+TEXT 0 24 Center 1 phase-freq detector
+WINDOW 0 -112 -88 Left 2
+PIN -112 -48 LEFT 8
+PINATTR PinName ref
+PINATTR SpiceOrder 1
+PIN -112 48 LEFT 8
+PINATTR PinName fb
+PINATTR SpiceOrder 2
+PIN 112 -48 RIGHT 8
+PINATTR PinName up
+PINATTR SpiceOrder 3
+PIN 112 48 RIGHT 8
+PINATTR PinName dn
+PINATTR SpiceOrder 4

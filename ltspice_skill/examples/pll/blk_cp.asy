@@ -1,0 +1,15 @@
+Version 4
+SymbolType BLOCK
+RECTANGLE Normal -112 -80 112 80
+TEXT 0 -40 Center 2 CP
+TEXT 0 0 Center 1 charge pump
+WINDOW 0 -112 -88 Left 2
+PIN -112 -48 LEFT 8
+PINATTR PinName up
+PINATTR SpiceOrder 1
+PIN -112 48 LEFT 8
+PINATTR PinName dn
+PINATTR SpiceOrder 2
+PIN 112 0 RIGHT 8
+PINATTR PinName vc
+PINATTR SpiceOrder 3

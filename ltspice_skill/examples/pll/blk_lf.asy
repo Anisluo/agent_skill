@@ -1,0 +1,9 @@
+Version 4
+SymbolType BLOCK
+RECTANGLE Normal -80 -64 80 64
+TEXT 0 8 Center 2 LF
+TEXT 0 48 Center 1 R1 C1 C2
+WINDOW 0 -80 -72 Left 2
+PIN 0 -64 TOP 8
+PINATTR PinName vc
+PINATTR SpiceOrder 1
