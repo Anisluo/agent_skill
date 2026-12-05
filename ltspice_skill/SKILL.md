@@ -37,7 +37,9 @@ writing a new generator - copying its structure is the fastest route.
      sits on a symbol body - names, values, pin names, net labels, ports, comments.
    Then `netlist(asc)` and `simulate(net)`; check the result numerically against what the
    circuit should do (lock voltage, gain, frequency, every ADC code...) - write that check into
-   the generator's `__main__` so a layout edit is re-verified by the same command. Keep the
+   the generator's `__main__` so a layout edit is re-verified by the same command. Also assert that every
+   net you labelled appears in the results (`v(ref)` ...): a lost label silently turns a net
+   into `n001`, and the circuit still simulates. Keep the
    generator: layout changes are a coordinate edit and a re-run, never hand-editing the .asc.
 4. **Look at it - without LTspice.** `python scripts/ltrender.py <sheet>.asc ...` (or
    `save(png=True)`) renders each sheet to `<sheet>.png` from the .asy graphics, with any text

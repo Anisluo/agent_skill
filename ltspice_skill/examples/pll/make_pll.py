@@ -118,7 +118,8 @@ lf = s.sym("blk_lf", (992, 416), "XLF")
 vco = s.sym("blk_vco", (1264, 240), "XVCO")
 div = s.sym("blk_div", (992, 624), "XDIV")
 s.gnd(vr["-"])
-s.wire(vr["+"], (96, 192), (208, 192), pfd["ref"])   # up first: the name sits at pin height; s.label((208, 192), "ref")
+# + pin goes up first: the source name sits at pin height
+s.wire(vr["+"], (96, 192), (208, 192), pfd["ref"]); s.label((208, 192), "ref")
 s.wire(pfd["up"], (576, 192), cp["up"]); s.label((576, 192), "up")
 s.wire(pfd["dn"], (576, 288), cp["dn"]); s.label((576, 288), "dn")
 s.wire(cp["vc"], (912, 240), (992, 240), vco["vc"]); s.label((912, 240), "vc")
@@ -138,6 +139,8 @@ if __name__ == "__main__":
     net = netlist("pll_top.asc")
     log, d = simulate(net)
     assert d is not None and not sim_failed(log), log[-600:]
+    missing = [n for n in ("v(ref)", "v(fb)", "v(up)", "v(dn)", "v(vc)", "v(out)", "v(fmhz)") if n not in d]
+    assert not missing, f"named nets missing from the results: {missing}"
     import numpy as np
     t, vc = d["time"], d["v(vc)"]
     late = vc[t > 90e-6]
